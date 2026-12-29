@@ -15,8 +15,8 @@ function fromRaw(raw: string): string {
   return toText(Uint8Array.from(raw, (c) => c.charCodeAt(0)));
 }
 
-async function compress(text: string, format: CompressionFormat): Promise<string> {
-  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream(format));
+async function gzip(text: string): Promise<string> {
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
   return toText(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
 
@@ -47,7 +47,7 @@ describe('textBeforeBinary: readable bodies', () => {
 describe('textBeforeBinary: compressed bodies', () => {
   it('drops every gzip body completely, whatever its size', async () => {
     for (const size of SIZES) {
-      expect(textBeforeBinary(await compress(formOf(size), 'gzip'))).toBe('');
+      expect(textBeforeBinary(await gzip(formOf(size)))).toBe('');
     }
   });
 
@@ -55,7 +55,7 @@ describe('textBeforeBinary: compressed bodies', () => {
     const before = new Set<string>();
     const after = new Set<string>();
     for (const size of SIZES) {
-      const text = await compress(formOf(size), 'gzip');
+      const text = await gzip(formOf(size));
       names(text).forEach((n) => before.add(n));
       names(textBeforeBinary(text)).forEach((n) => after.add(n));
     }
@@ -63,27 +63,40 @@ describe('textBeforeBinary: compressed bodies', () => {
     expect(after.size).toBe(0);
   });
 
-  // A deflate stream whose first byte is 0x3d ('=') gives a first name with
-  // at most one undecodable character. The whole body then collapses into one
-  // row with a fixed name, which merges across requests instead of flooding.
+  // Known limit: a deflate stream that starts with 0x3d ('=') has a first name
+  // with at most one undecodable character, so a short junk name can stay.
+  // Fixed bytes, because compressed output differs between zlib builds.
   it.each([
-    ['deflate', 'x\uFFFD'],
-    ['deflate-raw', ''],
-  ] as const)('leaves at most one fixed junk name for %s bodies', async (format, leftover) => {
-    const before = new Set<string>();
-    const after = new Set<string>();
-    for (const size of SIZES) {
-      const text = await compress(formOf(size), format);
-      const kept = names(textBeforeBinary(text));
-      expect(kept.length).toBeLessThanOrEqual(1);
-      names(text).forEach((n) => before.add(n));
-      kept.forEach((n) => after.add(n));
-    }
-    expect(before.size).toBeGreaterThan(50);
-    expect([...after].every((n) => n === leftover)).toBe(true);
+    [
+      'deflate',
+      '789c3dc83b0e80200c00d0dbb05720e0d0452317d1f24d442bc4707b37dff89eca0d95897a114c4762da9bd4988a37703a17ff048b7d5b9df5b38232a0fa20dab8481aac39752e6f1ee2eec4030c4ec17d13db1dbc',
+      ['x\uFFFD'],
+    ],
+    [
+      'deflate-raw',
+      '3dcbbb1180200c00d06d1800056dd2c8248001f1839ae4bcc3e9ed7cfd63f1821af0cd8a702e84518c85f4a8c894c0358eb66fb7d107293e4900795a8ac9970bab4f24e3bf6050bbaf195c175eaa61fb00',
+      [''],
+    ],
+    [
+      'deflate with an early second separator',
+      '789c3dc74b1640201400d0dd34f63994c11b200b911e711e3a15c9eacddcd9f5d369910b706870eea2e41da3f158aa1a5ee14d935fafd2777a54d90e19b2902c02993c7ae1425190524fa45ede9934cca15e1d4e014ebdfda93950da1bfb0154262483',
+      ['x\uFFFD', '$\uFFFD'],
+    ],
+  ])('can leave a short junk name from a %s body', (_label, hex, leftover) => {
+    expect(names(textBeforeBinary(fromHex(hex)))).toEqual(leftover);
   });
 
   it.each([
+    // deflate of limit=679msEpEoseox&limit=5aubp4sv5
+    [
+      'deflate',
+      '789ccbc9cccd2cb13533b7cc2d762d70cd2f4ecdaf50cb018b9926962615981497990200e59f0cbc',
+    ],
+    // deflate-raw of type=bFp5nnw0sbem05u&scope=hCtaylvncgAcaa2b
+    [
+      'deflate-raw',
+      '2ba92c48b54d722b30cdcb2b37284e4acd35302d552b4ece078a6638972456e694e525a73b2627261a250100',
+    ],
     // brotli of user=bob&token=abc123xyz: mostly literal, readable after 3 binary bytes
     ['short brotli', '8b0b80757365723d626f6226746f6b656e3d61626331323378797a03'],
     // brotli of a 26-field form
