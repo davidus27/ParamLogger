@@ -13,6 +13,7 @@ import { parseCookieString } from './pure/cookies.js';
 import { extractMultipartBoundary, parseMultipartParts } from './pure/multipart.js';
 import { isGraphQL, parseGraphQLBody } from './pure/graphql.js';
 import { flattenObject, valueToString } from './pure/flatten.js';
+import { textBeforeBinary } from './pure/form.js';
 
 /**
  * Parse all parameters from a Caido request and return complete ParsedRequest object
@@ -233,7 +234,7 @@ function parseFormBody(body: any): ParsedParameter[] {
   const parameters: ParsedParameter[] = [];
 
   try {
-    const formData = body.toText();
+    const formData = textBeforeBinary(body.toText());
     const searchParams = new URLSearchParams(formData);
 
     for (const [name, value] of searchParams.entries()) {
