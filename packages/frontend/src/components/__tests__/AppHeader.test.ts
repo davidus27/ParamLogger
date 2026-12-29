@@ -11,6 +11,7 @@ function mountHeader(overrides: Record<string, unknown> = {}) {
       searchQuery: '',
       resultCountLabel: '0 results',
       isRescanning: false,
+      canExport: true,
       currentProject: defaultProject,
       currentScope: undefined,
       sidebarOpen: false,
@@ -114,6 +115,43 @@ describe('AppHeader', () => {
       const wrapper = mountHeader({ isRescanning: false });
       await wrapper.find('.inv-header-actions button.inv-btn').trigger('click');
       expect(wrapper.emitted('rescan')).toHaveLength(1);
+    });
+  });
+
+  describe('export button', () => {
+    it('renders after the rescan button', () => {
+      const wrapper = mountHeader();
+      const buttons = wrapper.findAll('.inv-header-actions button.inv-btn');
+      expect(buttons).toHaveLength(2);
+      expect(buttons[0].text()).toContain('Rescan');
+      expect(buttons[1].text()).toContain('Export');
+    });
+
+    it('is enabled when canExport is true', () => {
+      const wrapper = mountHeader({ canExport: true });
+      expect((wrapper.find('.inv-export-btn').element as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('is disabled when canExport is false', () => {
+      const wrapper = mountHeader({ canExport: false });
+      expect((wrapper.find('.inv-export-btn').element as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('emits "export" when clicked', async () => {
+      const wrapper = mountHeader({ canExport: true });
+      await wrapper.find('.inv-export-btn').trigger('click');
+      expect(wrapper.emitted('export')).toHaveLength(1);
+    });
+
+    it('does not emit "export" when disabled', async () => {
+      const wrapper = mountHeader({ canExport: false });
+      await wrapper.find('.inv-export-btn').trigger('click');
+      expect(wrapper.emitted('export')).toBeUndefined();
+    });
+
+    it('stays enabled while rescanning', () => {
+      const wrapper = mountHeader({ canExport: true, isRescanning: true });
+      expect((wrapper.find('.inv-export-btn').element as HTMLButtonElement).disabled).toBe(false);
     });
   });
 
