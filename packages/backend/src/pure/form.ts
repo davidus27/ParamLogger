@@ -1,6 +1,8 @@
 // Control characters other than tab, CR and LF, plus the replacement
 // character that toText() produces for invalid UTF-8.
 const UNDECODABLE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFD]/g;
+// Not global: test() on a /g regex resumes from the previous call's lastIndex.
+const HAS_UNDECODABLE = new RegExp(UNDECODABLE.source);
 
 /**
  * Return the part of a raw form body before the first binary field name.
@@ -11,6 +13,7 @@ const UNDECODABLE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFD]/g;
  * real field separators.
  */
 export function textBeforeBinary(text: string): string {
+  if (!HAS_UNDECODABLE.test(text)) return text;
   let start = 0;
   while (start < text.length) {
     const amp = text.indexOf('&', start);

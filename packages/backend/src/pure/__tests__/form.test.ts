@@ -140,6 +140,19 @@ describe('textBeforeBinary: payloads that stay', () => {
   });
 });
 
+describe('textBeforeBinary: repeated calls', () => {
+  it('gives the same result whatever was checked before', () => {
+    // The first body's binary name sits further in than the whole second body.
+    const late = 'session_identifier=1&\x00\x01=2';
+    const early = '\x00\x01=2';
+    for (let i = 0; i < 3; i++) {
+      expect(textBeforeBinary(late)).toBe('session_identifier=1&');
+      expect(textBeforeBinary(early)).toBe('');
+      expect(textBeforeBinary('a=1&b=2')).toBe('a=1&b=2');
+    }
+  });
+});
+
 describe('textBeforeBinary: where it cuts', () => {
   it('cuts at a name with two undecodable characters and keeps what came before', () => {
     expect(textBeforeBinary('id=1&\x00\x01=2&ok=3')).toBe('id=1&');
