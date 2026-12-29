@@ -32,35 +32,30 @@ const SIZES = Array.from({ length: 200 }, (_, i) => i + 1);
 
 describe('textBeforeBinary: readable bodies', () => {
   it.each([
-    '',
-    'a=1',
-    'user=alice&token=abc123',
-    'flag',
-    'a=1&&b=2&',
-    'q=a%20b&x=%3D%26',
-    formOf(200),
-  ])('returns %j unchanged', (text) => {
+    ['an empty body', ''],
+    ['one field', 'a=1'],
+    ['two fields', 'user=alice&token=abc123'],
+    ['a name without a value', 'flag'],
+    ['empty pairs', 'a=1&&b=2&'],
+    ['percent-encoded separators', 'q=a%20b&x=%3D%26'],
+    ['a 200-field form', formOf(200)],
+  ])('returns %s unchanged', (_label, text) => {
     expect(textBeforeBinary(text)).toBe(text);
   });
 });
 
 describe('textBeforeBinary: compressed bodies', () => {
+  // Safe to compress at run time: every gzip stream starts with 1f 8b 08, which
+  // is already enough to cut at the first name.
   it('drops every gzip body completely, whatever its size', async () => {
-    for (const size of SIZES) {
-      expect(textBeforeBinary(await gzip(formOf(size)))).toBe('');
-    }
-  });
-
-  it('removes the flood of junk names from gzip bodies', async () => {
-    const before = new Set<string>();
-    const after = new Set<string>();
+    const junk = new Set<string>();
     for (const size of SIZES) {
       const text = await gzip(formOf(size));
-      names(text).forEach((n) => before.add(n));
-      names(textBeforeBinary(text)).forEach((n) => after.add(n));
+      names(text).forEach((n) => junk.add(n));
+      expect(textBeforeBinary(text)).toBe('');
     }
-    expect(before.size).toBeGreaterThan(50);
-    expect(after.size).toBe(0);
+    // Without the cut, these bodies would flood the table.
+    expect(junk.size).toBeGreaterThan(50);
   });
 
   // Known limit: a deflate stream that starts with 0x3d ('=') has a first name
@@ -130,7 +125,7 @@ describe('textBeforeBinary: payloads that stay', () => {
     expect(names(text)).toEqual(['note', 'path', 'city', 'ok']);
   });
 
-  it('keeps a binary value, including & and = bytes inside it', () => {
+  it('keeps a binary value, including = bytes inside it', () => {
     const text = fromRaw('d=\x1f\x8b\x08\x00\x00=\x00&ok=1');
     expect(textBeforeBinary(text)).toBe(text);
     expect(names(text)).toEqual(['d', 'ok']);
@@ -146,10 +141,21 @@ describe('textBeforeBinary: payloads that stay', () => {
     expect(textBeforeBinary(text)).toBe(text);
     expect(names(text)).toEqual(['pr\uFFFDnom', 'adm\0in', 'last']);
   });
+});
 
-  it('does not count tab, CR and LF in names', () => {
-    const text = 'a\tb\r\nc\td=1&ok=2';
-    expect(textBeforeBinary(text)).toBe(text);
+describe('textBeforeBinary: which characters count as binary', () => {
+  it('counts control characters except tab, LF and CR, plus U+FFFD', () => {
+    const codes = [...Array(0x100).keys(), 0xfffd].filter((code) => {
+      const char = String.fromCharCode(code);
+      return textBeforeBinary(`id=1&a${char}${char}=2`) === 'id=1&';
+    });
+    expect(codes).toEqual([
+      0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+      0x0b, 0x0c,
+      0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+      0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
+      0x7f, 0xfffd,
+    ]);
   });
 });
 
