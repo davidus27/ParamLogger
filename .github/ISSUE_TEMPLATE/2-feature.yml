@@ -1,0 +1,24 @@
+name: Feature idea
+description: Suggest something new or an improvement
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rough ideas are welcome. If someone already [suggested it](https://github.com/davidus27/ParamLogger/issues?q=is%3Aissue+sort%3Areactions-%2B1-desc), add a 👍 there instead.
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: The task or problem behind the idea, and how you handle it today.
+      placeholder: I want to fuzz an endpoint with the parameters Param Logger found, but I have to copy the names one by one.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: Optional. Describe how you imagine it working. Sketches and examples from other tools are great.
+      placeholder: A button that exports the visible parameter names as a wordlist.
