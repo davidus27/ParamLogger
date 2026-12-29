@@ -46,7 +46,7 @@ Use the filter bar to narrow the table by location, flag, or value type. Use the
 
 - Click any row to open a detail drawer with example values and the requests it was seen in.
 - From the drawer, jump directly to an example request in Caido HTTP History.
-- Use **Export wordlist** to copy the current filtered parameter names as a plain list for use in Param Miner, ffuf, or other tools.
+- Use **⤓ Export** to download the parameter names the table currently shows as a `.txt` wordlist for Param Miner, Arjun, ffuf, or other tools. Caido scope, the tree selection, filters, and search all apply. The file has one name per line, deduplicated across endpoints and locations, with the highest-risk names first. Nested names keep their structure (`user.roles[]`), and names that are blank or contain line breaks are skipped.
 - Use **↻ Rescan** to clear the inventory and rebuild it from scratch from the current project's traffic.
 
 ## Scope
