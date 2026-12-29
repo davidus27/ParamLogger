@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach, type Mock } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { Parameter } from '@param-logger/shared';
 import { ParameterLocation } from '@param-logger/shared';
@@ -47,6 +47,9 @@ function createCaido(parameters: Parameter[], scope: Scope | undefined) {
     },
     search: {
       setQuery: vi.fn(),
+    },
+    window: {
+      showToast: vi.fn(),
     },
     scopes: {
       getCurrentScope: () => current,
@@ -154,5 +157,102 @@ describe('App — Send to Replay', () => {
     expect(caido.replay.createSession).not.toHaveBeenCalled();
     expect(caido.search.setQuery).toHaveBeenCalled();
     expect(caido.navigation.goTo).toHaveBeenCalledWith({ id: 'Search' });
+  });
+});
+
+describe('App — Export wordlist (#20)', () => {
+  const named = (id: string, domain: string, name: string): Parameter => ({ ...makeParam(id, domain), name });
+  const exportInventory = [
+    named('p1', 'a.com', 'id'),
+    named('p2', 'a.com', 'token'),
+    named('p3', 'b.com', 'id'),
+    named('p4', 'b.com', 'session'),
+  ];
+
+  let createObjectURL: Mock<(obj: Blob | MediaSource) => string>;
+  let downloads: string[];
+  const original = {
+    createObjectURL: URL.createObjectURL,
+    revokeObjectURL: URL.revokeObjectURL,
+  };
+
+  beforeEach(() => {
+    createObjectURL = vi.fn((_obj: Blob | MediaSource) => 'blob:mock-url');
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    downloads = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(this.download);
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    URL.createObjectURL = original.createObjectURL;
+    URL.revokeObjectURL = original.revokeObjectURL;
+  });
+
+  const exportButton = () => wrapper!.find('.inv-export-btn');
+
+  async function exportedLines(): Promise<string[]> {
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const text = await (createObjectURL.mock.calls[0][0] as Blob).text();
+    expect(text.endsWith('\n')).toBe(true);
+    return text.slice(0, -1).split('\n');
+  }
+
+  it('downloads the shown names once each, named after the project', async () => {
+    const { caido } = await mountApp(exportInventory, undefined);
+    expect(wrapper!.findAll('.table-row')).toHaveLength(4);
+
+    await exportButton().trigger('click');
+
+    expect(downloads).toEqual(['params-Project.txt']);
+    expect((await exportedLines()).sort()).toEqual(['id', 'session', 'token']);
+    expect(caido.window.showToast).toHaveBeenCalledWith('Exported 3 unique parameter names', { variant: 'success' });
+  });
+
+  it('exports only what the active filters leave in the table', async () => {
+    const { caido } = await mountApp(exportInventory, undefined);
+    await wrapper!.find('input[type="text"]').setValue('b.com');
+    expect(wrapper!.findAll('.table-row')).toHaveLength(2);
+
+    await exportButton().trigger('click');
+
+    expect((await exportedLines()).sort()).toEqual(['id', 'session']);
+    expect(caido.window.showToast).toHaveBeenCalledWith('Exported 2 unique parameter names', { variant: 'success' });
+  });
+
+  it('applies the Caido scope to the export', async () => {
+    await mountApp(exportInventory, notB);
+    expect(wrapper!.findAll('.table-row')).toHaveLength(2);
+
+    await exportButton().trigger('click');
+
+    expect((await exportedLines()).sort()).toEqual(['id', 'token']);
+  });
+
+  it('disables the button when the table is empty', async () => {
+    await mountApp(exportInventory, undefined);
+    expect(exportButton().attributes('disabled')).toBeUndefined();
+
+    await wrapper!.find('input[type="text"]').setValue('no-such-param');
+
+    expect(exportButton().attributes('disabled')).toBeDefined();
+    await exportButton().trigger('click');
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('shows an error toast when the download fails', async () => {
+    const { caido } = await mountApp(exportInventory, undefined);
+    createObjectURL.mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await exportButton().trigger('click');
+
+    expect(consoleError).toHaveBeenCalledWith('[Param Logger] export failed:', expect.any(Error));
+    expect(caido.window.showToast).toHaveBeenCalledWith('Export failed, see the console for details', { variant: 'error' });
   });
 });

@@ -5,10 +5,12 @@
       v-model:sidebarOpen="sidebarOpen"
       :resultCountLabel="resultCountLabel"
       :isRescanning="isRescanning"
+      :canExport="filteredParameters.length > 0"
       :currentProject="currentProject"
       :currentScope="currentScope"
       ref="appHeader"
       @rescan="triggerRescan"
+      @export="exportWordlist"
     />
 
     <TreePanel
@@ -91,6 +93,7 @@ import { useHelp } from '../composables/useHelp';
 import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts';
 import { usePageVisibility } from '../composables/usePageVisibility';
 import { buildHttpQLForParameter } from '../utils/httpql';
+import { buildWordlist, downloadText, wordlistFilename } from '../utils/exportWordlist';
 import AppHeader from '../components/AppHeader.vue';
 import TreePanel from '../components/TreePanel.vue';
 import FilterBar from '../components/FilterBar.vue';
@@ -216,6 +219,23 @@ async function triggerRescan(): Promise<void> {
     console.error('[Param Inventory] Failed to trigger rescan:', error);
   } finally {
     isRescanning.value = false;
+  }
+}
+
+// Built on click from the rows the table shows, so it adds no per-event work (#23).
+function exportWordlist(): void {
+  try {
+    const names = buildWordlist(filteredParameters.value);
+    if (names.length === 0) {
+      caido?.window?.showToast?.('No parameter names to export', { variant: 'warning' });
+      return;
+    }
+    downloadText(wordlistFilename(currentProject.value.projectName), `${names.join('\n')}\n`);
+    const noun = names.length === 1 ? 'name' : 'names';
+    caido?.window?.showToast?.(`Exported ${names.length} unique parameter ${noun}`, { variant: 'success' });
+  } catch (error) {
+    console.error('[Param Logger] export failed:', error);
+    caido?.window?.showToast?.('Export failed, see the console for details', { variant: 'error' });
   }
 }
 
