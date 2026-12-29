@@ -1,5 +1,6 @@
 name: Feedback or question
 description: Anything else, such as what you like, what's confusing, or how something works
+labels: ["feedback"]
 body:
   - type: textarea
     id: feedback
