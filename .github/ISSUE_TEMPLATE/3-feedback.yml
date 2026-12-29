@@ -1,0 +1,11 @@
+name: Feedback or question
+description: Anything else, such as what you like, what's confusing, or how something works
+body:
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What's on your mind?
+      description: Short is fine. Issues are public, so please leave out tokens, cookies, and target hostnames.
+      placeholder: I use Param Logger for... / I like... / I got confused by... / How do I...?
+    validations:
+      required: true

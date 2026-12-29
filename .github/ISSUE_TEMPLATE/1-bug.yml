@@ -1,0 +1,57 @@
+name: Bug report
+description: Something is broken, slow, or shows the wrong parameters
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this! **Issues are public**, so remove tokens, cookies, etc. from text and screenshots.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include what you expected instead. Screenshots help, just paste them in.
+      placeholder: Gzip data from the request body shows up as parameters. I expected it to be skipped.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I reproduce it?
+      description: If you're not sure, describe what you were doing at the time.
+      placeholder: |
+        1. Select a parameter in the table
+        2. Click "Send to Replay"
+        3. ...
+
+  - type: textarea
+    id: request
+    attributes:
+      label: Example request or response
+      description: Useful when a parameter is missing, wrong, or shouldn't be there. Replace real values with fake ones.
+      placeholder: |
+        POST /api/users?id=123 HTTP/1.1
+        Host: example.com
+        Content-Type: application/json
+
+        {"role": "admin"}
+      render: http
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Param Logger version
+      description: Shown on Caido's Plugins page.
+      placeholder: 0.1.8
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Caido version and OS
+      placeholder: Caido Desktop 0.59.0, Windows 11
+    validations:
+      required: true
