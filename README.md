@@ -13,7 +13,7 @@ It also scans your existing Caido request history on startup so the inventory is
 - Query string parameters
 - Path segments (e.g. `/users/123` becomes `/users/{number}`)
 - JSON body fields, including nested ones flattened to dot-paths (`user.roles[]`)
-- Form-encoded body fields
+- Form-encoded body fields. When a form body holds binary data, such as gzip sent with a form content type, parsing stops at the first binary field name, so compressed bytes don't fill the table with junk parameters
 - Multipart form field names
 - Cookies
 - Selected request headers
