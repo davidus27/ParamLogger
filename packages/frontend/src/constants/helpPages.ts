@@ -46,6 +46,7 @@ export const HELP_PAGES = [
     body: [
       'The filter bar narrows the table by location, security flag, or value type. Filters and tree selection compose, so combine them to slice the inventory precisely.',
       'The global header search matches names, endpoints, domains, value types, and flags at once. Press / to focus it from anywhere.',
+      'Export in the header downloads the names the table currently shows as a .txt wordlist, one per line, deduplicated, highest risk first. Narrow the table first to export only what you need.',
     ],
   },
 ] as const;

@@ -22,6 +22,12 @@
         title="Clear the inventory and rescan the current project from scratch"
         @click="$emit('rescan')"
       >{{ isRescanning ? '… Rescan' : '↻ Rescan' }}</button>
+      <button
+        class="inv-btn inv-export-btn"
+        :disabled="!canExport"
+        title="Download the parameter names shown in the table as a .txt wordlist"
+        @click="$emit('export')"
+      >⤓ Export</button>
       <span
         class="inv-project-pill"
         :title="currentProject.projectId ? `Project: ${currentProject.projectName ?? currentProject.projectId}` : 'No active Caido project'"
@@ -43,6 +49,7 @@ const props = defineProps<{
   searchQuery: string;
   resultCountLabel: string;
   isRescanning: boolean;
+  canExport: boolean;
   currentProject: ProjectInfo;
   currentScope: Scope | undefined;
   sidebarOpen: boolean;
@@ -52,6 +59,7 @@ defineEmits<{
   'update:searchQuery': [value: string];
   'update:sidebarOpen': [value: boolean];
   rescan: [];
+  export: [];
 }>();
 
 const searchInput = ref<HTMLInputElement | null>(null);
