@@ -21,7 +21,7 @@ import { parseSetCookie } from "./pure/cookies.js";
 import { classifyValue } from "./pure/classify.js";
 import { computeStaticFlags, recomputeNewFlag } from "./pure/flags.js";
 
-const BUILD_TAG = "param-logger backend 0.1.8 (2026-11-27)";
+const BUILD_TAG = "param-logger backend 0.1.9 (2026-12-29)";
 
 // In-memory store. Cleared whenever the active Caido project changes so that
 // parameters from a previous project never leak into a new project's view.
